@@ -126,7 +126,7 @@ check_biomass_mean <- biomass |>
                date_labels = "%Y") + 
   facet_wrap(~common_name,
              scale = "free_y",
-             ncol = 1) + 
+             nrow = 1) + 
   # customizing colors
   scale_color_manual(values = c(
     "Giant Kelp" = "seagreen",
@@ -140,14 +140,6 @@ check_biomass_mean <- biomass |>
   # adding custom theme 
   theme_minimal() + 
   theme(legend.position = "none")
-
-
-
-ggsave(filename = here("visualizations", "timseries_new.pdf"),
-       dpi = 300,
-       width = 6,
-       height = 8,
-       units = "in")
 ```
 
 ### CA Sheephead versus urchin abundance 
