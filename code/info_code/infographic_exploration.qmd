@@ -3,7 +3,7 @@ title: "Infographic Visualizations"
 format: pdf
 ---
 
-## Set Up
+## Set-Up
 
 ```{r}
 library(tidyverse) # general use
@@ -17,14 +17,9 @@ biomass <- read.csv(here("data",
                       "annual_all_species_fish.csv"),
                  # changing -99999 values to be na
                  na = "-99999")
-
-# reading in bottom temperature data 
-bottom_temp <- read.csv(here("data", "Bottom_temp_all_years.csv"),
-                        # changing -99999 values to be na
-                        na = "-99999")
 ```
 
-### Visualize Missing Data 
+### Checking Missing Data 
 
 ```{r}
 #| label: visualizing-missing-biomass-data
@@ -46,22 +41,7 @@ biomass_missing <- biomass |>
 view(biomass_missing)
 ```
 
-```{r}
-#| label: visualizing-missing-bottom-temp-data
-
-# looking at the missing temperature data
-temp_missing <- bottom_temp |>  
-  # cleaning names
-  clean_names() |> 
-  # selecting temperature
-  select(temp_c) |> 
-  # using gg_miss_var to check for "na" data
-  gg_miss_var()
-
-view(temp_missing)
-```
-
-### Time Series with full_join
+### Time Series 
 
 #### Clean Data 
 
@@ -97,24 +77,7 @@ biomass_clean <- biomass |>
   arrange(common_name, year, site)
 ```
 
-```{r}
-#| label: cleaning-data-temp
-# creating new object to look at bottom temp data
-bottom_temp_clean <- bottom_temp |> 
-  # cleaning names
-  clean_names() |>
-  # using mutate and lubridate to convert date_local
-  # into new date column that can be used to create time series
-  mutate(
-    date = ymd(date_local),
-    year = floor_date(date, unit = "year")) |>
-  # grouping data by year
-  group_by(year, site) |> 
-  # using summarize to get mean temp and make one row per year per site
-  summarize(mean_bottom_temp = mean(temp_c)) |> 
-  # ungrouping the data 
-  ungroup()
-```
+#### Checking biomass calculations
 
 ```{r}
 #| label: checking-calculations_biomass_clean 
@@ -137,20 +100,6 @@ check_biomass_mean <- biomass |>
   drop_na(dry_gm2) |> 
   arrange(common_name, year, site) |> 
   relocate(year, site, common_name, dry_gm2)
-```
-
-#### Joining Datasets
-
-
-```{r}
-#| label: joining-datasets
-# creating new object to join datasets
-biomass_and_bottom_temp <- full_join(
-  biomass_clean,
-  bottom_temp_clean,
-  # joining data sets by year and site
-  by = c("year", 
-         "site"))
 ```
 
 #### Looking at CA Sheephead, Giant Kelp, and Red and Purple Urchins through time
@@ -199,39 +148,6 @@ ggsave(filename = here("visualizations", "timseries_new.pdf"),
        width = 6,
        height = 8,
        units = "in")
-```
-
-#### Looking at temperature (celsius) through time 
-
-##### Mean bottom temperature time series
-
-```{r}
-#| label: time-series-mean-bottom-temperature 
-
-# base layer: ggplot
-ggplot(bottom_temp_clean) + 
-  # x axis year, y axis mean temperature
-  aes(x = year,
-      y = mean_bottom_temp,
-      group = site,
-      linetype = site) + 
-  # first layer: geom_line
-  # custom color for line
-  geom_line(color = "sienna2") + 
-  # second layer: geom_point
-  # custom color and adjusting size
-  geom_point(
-    color = "sienna2",
-    size = 0.5) + 
-  # customizing x axis year labels for every 3 years
-  scale_x_date(date_breaks = "5 years", 
-               date_labels = "%Y") + 
-  # using labs to label x and y axis 
-  labs(
-    x = "Time (years)",
-    y = "Temperature (celcius)") +
-  # custom theme
-  theme_minimal()
 ```
 
 ### CA Sheephead versus urchin abundance 
@@ -326,7 +242,8 @@ kelp_and_urchin <- biomass |>
   drop_na(dry_gm2) |> 
   # grouping by year and common_name
   group_by(year,
-           common_name) |> 
+           common_name,
+           site) |> 
   # using summarize to find mean dry_gm2 and make one row per year
   summarize(mean_dry_gm2 = mean(dry_gm2)) |> 
   # ungrouping
@@ -339,7 +256,6 @@ kelp_and_urchin <- biomass |>
   clean_names()
 ```
 
-
 ```{r}
 #| label: visualizing-urchin-and-kelp-data
 
@@ -348,106 +264,22 @@ ggplot(kelp_and_urchin) +
   # looking at CA sheephead biomass on x axis, purple urchin on y
   aes(x = giant_kelp) + 
   # second layer: geom_point
-  geom_point(aes(y = purple_urchin),
-             color = "purple") +  
-  geom_point(aes(y = red_urchin),
-             color ="red") + 
+  geom_point(aes(y = purple_urchin,
+                color = "Purple Urchin"),
+             alpha = 0.5) +  
+  geom_point(aes(y = red_urchin,
+                 color = "Red Urchin"),
+             alpha = 0.5) + 
   # using labs to label axes
+  scale_color_manual(values = c(
+    "Purple Urchin" = "purple",
+    "Red Urchin" = "firebrick")) + 
   labs(
-    x = "Giant Kelp mean dry biomass (g/m^2)",
+    x = "Giant kelp mean dry biomass (g/m^2)",
     y = "Urchin mean dry biomass (g/m^2)") +
   # custom theme
-  theme_minimal()
-```
-
-### Biomass versus Temperature 
-
-#### CA Sheephead Biomass vs. Temperature
-
-```{r}
-#| label: sheephead-biomass-vs-temp
-# base layer: ggplot
-biomass_and_bottom_temp |> 
-  filter(common_name == "California Sheephead") |>
-  ggplot(mapping = aes(x = mean_bottom_temp,
-                       y = mean_dry_gm2)) + 
-  # first layer: geom_point
-  # custom color and adjusting size
-  geom_point(
-    color = "dodgerblue4",
-    size = 1.5) + 
-  # using labs to label x and y axis 
-  labs(
-    x = "Temperature (celcius)",
-    y = "California sheephead mean dry biomass (g/m^2)") +
-  # custom theme
-  theme_minimal()
-```
-
-#### Giant Kelp Biomass vs. Temperature
-
-```{r}
-#| label: kelp-biomass-vs-temp
-# base layer: ggplot
-biomass_and_bottom_temp |> 
-  filter(common_name == "Giant Kelp") |>
-  ggplot(mapping = aes(x = mean_bottom_temp,
-                       y = mean_dry_gm2)) + 
-  # first layer: geom_point
-  # custom color and adjusting size
-  geom_point(
-    color = "seagreen",
-    size = 1.5) + 
-  # using labs to label x and y axis 
-  labs(
-    x = "Temperature (celcius)",
-    y = "Giant Kelp mean dry biomass (g/m^2)") +
-  # custom theme
-  theme_minimal()
-```
-
-#### Red Urchin Biomass vs. Temperature
-
-```{r}
-#| label: red-urchin-biomass-vs-temp
-# base layer: ggplot
-biomass_and_bottom_temp |> 
-  filter(common_name == "Red Urchin") |>
-  ggplot(mapping = aes(x = mean_bottom_temp,
-                       y = mean_dry_gm2)) + 
-  # first layer: geom_point
-  # custom color and adjusting size
-  geom_point(
-    color = "red",
-    size = 1.5) + 
-  # using labs to label x and y axis 
-  labs(
-    x = "Temperature (celcius)",
-    y = "Red urchin mean dry biomass (g/m^2)") +
-  # custom theme
-  theme_minimal()
-```
-
-#### Purple Urchin Biomass vs. Temperature
-
-```{r}
-#| label: purple-urchin-biomass-vs-temp
-# base layer: ggplot
-biomass_and_bottom_temp |> 
-  filter(common_name == "Purple Urchin") |>
-  ggplot(mapping = aes(x = mean_bottom_temp,
-                       y = mean_dry_gm2)) + 
-  # first layer: geom_point
-  # custom color and adjusting size
-  geom_point(
-    color = "purple",
-    size = 1.5) + 
-  # using labs to label x and y axis 
-  labs(
-    x = "Temperature (celcius)",
-    y = "Purple urchin mean dry biomass (g/m^2)") +
-  # custom theme
-  theme_minimal()
+  theme_minimal() + 
+  theme(legend.position = "none")
 ```
 
 ### Average Biomass and SD Through Years
@@ -455,7 +287,8 @@ biomass_and_bottom_temp |>
 #### Purple Urchin
 
 ```{r}
-p_urchin_check <- biomass |> 
+# create new object to clean data
+p_urchin_clean <- biomass |> 
   # clean names
   clean_names() |>  
   # filtering for purple urchin
@@ -467,36 +300,31 @@ p_urchin_check <- biomass |>
     # using mutate and lubridate to convert original_date
   # into new date column to look at by year
     date = ymd(original_date),
-    year = floor_date(date, unit = "year"),
-    # calculating the total number of observations 
-    n_total = n(),
-    # finding the overall dry biomass mean across all sites and year
-    overall_mean = mean(dry_gm2),
-    # calculating difference in dry_gm2 and the overall mean
-    dif = dry_gm2 - overall_mean,
-    # calculating the square difference
-    sq_dif = (dif)^2,
-    # taking the sum of these values
-    sum_sq = sum(sq_dif),
-    # finding the standard deviation from the mean across all sites and years
-    overall_sd = sqrt(sum_sq / (n_total - 1)),
-    # calculating the z-score
-    z = dif / overall_sd) |>
-  # arranging data by site and year
-  arrange(site, year) |>
-  # selecting for desired columns
-  select(site, year, dry_gm2, overall_mean, dif, sq_dif, n_total, sum_sq, overall_sd, z) 
-```
+    year = floor_date(date, unit = "year"))
+ 
+# extract dry_gm2 as a vector 
 
-```{r}
-# creating new object 
-p_urchin_sd <- p_urchin_check |> 
-  # grouping by site and year
+dry_gm2_p <- p_urchin_clean |> 
+  pull(dry_gm2)
+
+# calculate overall mean
+purple_overall_mean <- mean(dry_gm2_p)
+# calculate standard deviation
+purple_overall_sd <- sd(dry_gm2_p)
+
+# create new object
+p_urchin_sd <- p_urchin_clean |> 
+  # grouping by year and site 
   group_by(site, year) |> 
-  # using summarize to get one z-score for each year at one site
-  summarize(z = mean(z)) |> 
-  # using mutate to create Before, During, After periods
-  # during meaning the blob (2014-2015)
+  # using summarize to calculate average per site per year
+  summarize(
+    mean_dry_gm2 = mean(dry_gm2)) |> 
+  # ungrouping 
+  ungroup() |> 
+  # mutate to calculate z-score
+  mutate(
+    purple_z = (mean_dry_gm2 - purple_overall_mean) / purple_overall_sd) |> 
+  # mutate to create before, during, and after periods
   mutate (period = case_when(
       year < ymd("2014-01-01") ~ "Before",
       year <= ymd("2015-01-01") ~ "During",
@@ -513,15 +341,15 @@ p_urchin_sd <- p_urchin_check |>
 ggplot(data = p_urchin_sd,
        # x-axis: period, y-axis: z-score
        mapping = aes(x = period,
-                     y = z,
+                     y = purple_z,
                      # coloring by period
                      color = period)) + 
   # first layer: geom_jitter
   geom_jitter() + 
   scale_color_manual(values = c(
-    "Before" = "deepskyblue",
-    "During" = "darkorange",
-    "After" = "deepskyblue")) + 
+    "Before" = "orchid1",
+    "During" = "orchid3",
+    "After" = "orchid4")) + 
   # custom theme
   theme_minimal() + 
   # removing legend
@@ -531,30 +359,45 @@ ggplot(data = p_urchin_sd,
 #### Red Urchin
 
 ```{r}
-r_urchin_avg_biomass <- biomass |> 
+# create new object to clean data
+r_urchin_clean <- biomass |> 
   # clean names
   clean_names() |>  
-  # filtering for red urchin
+  # filtering for purple urchin
   filter(common_name == "Red Urchin") |> 
   drop_na(dry_gm2) |> 
   # renaming date for lubridate adjustment
   rename(original_date = date) |>  
-  # using mutate and lubridate to convert original_date
+  mutate(
+    # using mutate and lubridate to convert original_date
   # into new date column to look at by year
-  mutate(
     date = ymd(original_date),
-    year = floor_date(date, unit = "year")) |>
-  # using mutate 
+    year = floor_date(date, unit = "year"))
+ 
+# extract dry_gm2 as a vector 
+
+dry_gm2_p <- r_urchin_clean |> 
+  pull(dry_gm2)
+
+# calculate overall mean
+red_overall_mean <- mean(dry_gm2_p)
+# calculate standard deviation
+red_overall_sd <- sd(dry_gm2_p)
+
+# create new object
+r_urchin_sd <- r_urchin_clean |> 
+  # grouping by year and site 
+  group_by(site, year) |> 
+  # using summarize to calculate average per site per year
+  summarize(
+    mean_dry_gm2 = mean(dry_gm2)) |> 
+  # ungrouping 
+  ungroup() |> 
+  # mutate to calculate z-score
   mutate(
-    # finding overall dry biomass mean
-    overall_mean = mean(dry_gm2),
-    # finding overall sd of biomass 
-    overall_sd = sd(dry_gm2),
-    # calculating sd from the mean
-    sd_from_mean = (dry_gm2 - overall_mean) / overall_sd,
-    # creating new column to display periods in relation to
-    # the blob event (2014-2015)
-    period = case_when(
+    red_z = (mean_dry_gm2 - red_overall_mean) / red_overall_sd) |> 
+  # mutate to create before, during, and after periods
+  mutate (period = case_when(
       year < ymd("2014-01-01") ~ "Before",
       year <= ymd("2015-01-01") ~ "During",
       year > ymd("2015-01-01") ~ "After")) |> 
@@ -562,30 +405,23 @@ r_urchin_avg_biomass <- biomass |>
   mutate(period = fct_relevel(period,
                               "Before",
                               "During",
-                              "After")) |> 
-# grouping data by year and period for summarize
-  group_by(year, period) |> 
-  # using summarize to find the average sd from mean per year
-  summarize(
-    sd_from_mean = mean(sd_from_mean)) |> 
-  # ungrouping data 
-  ungroup() 
+                              "After"))
 ```
 
 ```{r}
 # base layer: ggplot
-ggplot(data = r_urchin_avg_biomass,
-       # x-axis: period, y-axis: sd_from_mean
+ggplot(data = r_urchin_sd,
+       # x-axis: period, y-axis: z-score
        mapping = aes(x = period,
-                     y = sd_from_mean,
+                     y = red_z,
                      # coloring by period
                      color = period)) + 
   # first layer: geom_jitter
   geom_jitter() + 
   scale_color_manual(values = c(
-    "Before" = "deepskyblue",
-    "During" = "darkorange",
-    "After" = "deepskyblue")) + 
+    "Before" = "firebrick1",
+    "During" = "firebrick3",
+    "After" = "firebrick4")) + 
   # custom theme
   theme_minimal() + 
   # removing legend
@@ -595,7 +431,8 @@ ggplot(data = r_urchin_avg_biomass,
 #### California Sheephead
 
 ```{r}
-sheephead_avg_biomass <- biomass |> 
+# create new object to clean data
+sheep_clean <- biomass |> 
   # clean names
   clean_names() |>  
   # filtering for purple urchin
@@ -603,22 +440,36 @@ sheephead_avg_biomass <- biomass |>
   drop_na(dry_gm2) |> 
   # renaming date for lubridate adjustment
   rename(original_date = date) |>  
-  # using mutate and lubridate to convert original_date
+  mutate(
+    # using mutate and lubridate to convert original_date
   # into new date column to look at by year
-  mutate(
     date = ymd(original_date),
-    year = floor_date(date, unit = "year")) |>
-  # using mutate 
+    year = floor_date(date, unit = "year"))
+ 
+# extract dry_gm2 as a vector 
+
+dry_gm2_sheep <- sheep_clean |> 
+  pull(dry_gm2)
+
+# calculate overall mean
+sheep_overall_mean <- mean(dry_gm2_sheep)
+# calculate standard deviation
+sheep_overall_sd <- sd(dry_gm2_sheep)
+
+# create new object
+sheep_sd <- sheep_clean |> 
+  # grouping by year and site 
+  group_by(site, year) |> 
+  # using summarize to calculate average per site per year
+  summarize(
+    mean_dry_gm2 = mean(dry_gm2)) |> 
+  # ungrouping 
+  ungroup() |> 
+  # mutate to calculate z-score
   mutate(
-    # finding overall dry biomass mean
-    overall_mean = mean(dry_gm2),
-    # finding overall sd of biomass 
-    overall_sd = sd(dry_gm2),
-    # calculating sd from the mean
-    sd_from_mean = (dry_gm2 - overall_mean) / overall_sd,
-    # creating new column to display periods in relation to
-    # the blob event (2014-2015)
-    period = case_when(
+    sheep_z = (mean_dry_gm2 - sheep_overall_mean) / sheep_overall_sd) |> 
+  # mutate to create before, during, and after periods
+  mutate (period = case_when(
       year < ymd("2014-01-01") ~ "Before",
       year <= ymd("2015-01-01") ~ "During",
       year > ymd("2015-01-01") ~ "After")) |> 
@@ -626,30 +477,23 @@ sheephead_avg_biomass <- biomass |>
   mutate(period = fct_relevel(period,
                               "Before",
                               "During",
-                              "After")) |> 
-# grouping data by year and period for summarize
-  group_by(year, period) |> 
-  # using summarize to find the average sd from mean per year
-  summarize(
-    sd_from_mean = mean(sd_from_mean)) |> 
-  # ungrouping data 
-  ungroup() 
+                              "After"))
 ```
 
 ```{r}
 # base layer: ggplot
-ggplot(data = sheephead_avg_biomass,
-       # x-axis: period, y-axis: sd_from_mean
+ggplot(data = sheep_sd,
+       # x-axis: period, y-axis: z-score
        mapping = aes(x = period,
-                     y = sd_from_mean,
+                     y = sheep_z,
                      # coloring by period
                      color = period)) + 
   # first layer: geom_jitter
   geom_jitter() + 
   scale_color_manual(values = c(
-    "Before" = "deepskyblue",
-    "During" = "darkorange",
-    "After" = "deepskyblue")) + 
+    "Before" = "dodgerblue1",
+    "During" = "dodgerblue3",
+    "After" = "dodgerblue4")) + 
   # custom theme
   theme_minimal() + 
   # removing legend
@@ -659,7 +503,8 @@ ggplot(data = sheephead_avg_biomass,
 #### Giant Kelp
 
 ```{r}
-kelp_avg_biomass <- biomass |> 
+# create new object to clean data
+kelp_clean <- biomass |> 
   # clean names
   clean_names() |>  
   # filtering for purple urchin
@@ -667,22 +512,35 @@ kelp_avg_biomass <- biomass |>
   drop_na(dry_gm2) |> 
   # renaming date for lubridate adjustment
   rename(original_date = date) |>  
+  mutate(
   # using mutate and lubridate to convert original_date
   # into new date column to look at by year
-  mutate(
     date = ymd(original_date),
-    year = floor_date(date, unit = "year")) |>
-  # using mutate 
+    year = floor_date(date, unit = "year"))
+ 
+# extract dry_gm2 as a vector 
+dry_gm2_kelp <- kelp_clean |> 
+  pull(dry_gm2)
+
+# calculate overall mean
+kelp_overall_mean <- mean(dry_gm2_kelp)
+# calculate standard deviation
+kelp_overall_sd <- sd(dry_gm2_kelp)
+
+# create new object
+kelp_sd <- kelp_clean |> 
+  # grouping by year and site 
+  group_by(site, year) |> 
+  # using summarize to calculate average per site per year
+  summarize(
+    mean_dry_gm2 = mean(dry_gm2)) |> 
+  # ungrouping 
+  ungroup() |> 
+  # mutate to calculate z-score
   mutate(
-    # finding overall dry biomass mean
-    overall_mean = mean(dry_gm2),
-    # finding overall sd of biomass 
-    overall_sd = sd(dry_gm2),
-    # calculating sd from the mean
-    sd_from_mean = (dry_gm2 - overall_mean) / overall_sd,
-    # creating new column to display periods in relation to
-    # the blob event (2014-2015)
-    period = case_when(
+    kelp_z = (mean_dry_gm2 - kelp_overall_mean) / kelp_overall_sd) |> 
+  # mutate to create before, during, and after periods
+  mutate (period = case_when(
       year < ymd("2014-01-01") ~ "Before",
       year <= ymd("2015-01-01") ~ "During",
       year > ymd("2015-01-01") ~ "After")) |> 
@@ -690,34 +548,25 @@ kelp_avg_biomass <- biomass |>
   mutate(period = fct_relevel(period,
                               "Before",
                               "During",
-                              "After")) |> 
-# grouping data by year and period for summarize
-  group_by(year, period) |> 
-  # using summarize to find the average sd from mean per year
-  summarize(
-    sd_from_mean = mean(sd_from_mean)) |> 
-  # ungrouping data 
-  ungroup() 
+                              "After"))
 ```
 
 ```{r}
 # base layer: ggplot
-ggplot(data = kelp_avg_biomass,
-       # x-axis: period, y-axis: sd_from_mean
+ggplot(data = kelp_sd,
+       # x-axis: period, y-axis: z-score
        mapping = aes(x = period,
-                     y = sd_from_mean,
+                     y = kelp_z,
                      # coloring by period
                      color = period)) + 
   # first layer: geom_jitter
   geom_jitter() + 
   scale_color_manual(values = c(
-    "Before" = "deepskyblue",
-    "During" = "darkorange",
-    "After" = "deepskyblue")) + 
+    "Before" = "chartreuse3",
+    "During" = "forestgreen",
+    "After" = "darkgreen")) + 
   # custom theme
   theme_minimal() + 
   # removing legend
   theme(legend.position = "NONE")
 ```
-
-
