@@ -126,7 +126,7 @@ check_biomass_mean <- biomass |>
                date_labels = "%Y") + 
   facet_wrap(~common_name,
              scale = "free_y",
-             nrow = 1) + 
+             ncol = 1) + 
   # customizing colors
   scale_color_manual(values = c(
     "Giant Kelp" = "seagreen",
@@ -194,10 +194,12 @@ ggplot(sheephead_and_urchin) +
   # second layer: geom_point
   geom_point(aes(y = purple_urchin,
                 color = "Purple Urchin"),
-             alpha = 0.5) +  
+             alpha = 0.5,
+             size = 2.5) +  
   geom_point(aes(y = red_urchin,
                  color = "Red Urchin"),
-             alpha = 0.5) + 
+             alpha = 0.5,
+             size = 2.5) + 
   # using labs to label axes
   scale_color_manual(values = c(
     "Purple Urchin" = "purple",
@@ -205,6 +207,52 @@ ggplot(sheephead_and_urchin) +
   labs(
     x = "California sheephead mean dry biomass (g/m^2)",
     y = "Urchin mean dry biomass (g/m^2)") +
+  # custom theme
+  theme_minimal() + 
+  theme(legend.position = "none")
+```
+
+```{r}
+#| label: visualizing-urchin-and-sheephead-data
+
+# base layer: ggplot
+ggplot(sheephead_and_urchin) + 
+  # looking at CA sheephead biomass on x axis, purple urchin on y
+  aes(x = california_sheephead) + 
+  # second layer: geom_point
+  geom_point(aes(y = purple_urchin,
+                color = "Purple Urchin"),
+             alpha = 0.5,
+             size = 2.5) + 
+  # using labs to label axes
+  scale_color_manual(values = 
+                       c("Purple Urchin" = "purple")) + 
+  labs(
+    x = "California sheephead mean dry biomass (g/m^2)",
+    y = "Purple urchin mean dry biomass (g/m^2)") +
+  # custom theme
+  theme_minimal() + 
+  theme(legend.position = "none")
+```
+
+```{r}
+#| label: visualizing-urchin-and-sheephead-data
+
+# base layer: ggplot
+ggplot(sheephead_and_urchin) + 
+  # looking at CA sheephead biomass on x axis, purple urchin on y
+  aes(x = california_sheephead) + 
+  # second layer: geom_point
+  geom_point(aes(y = red_urchin,
+                color = "Red Urchin"),
+             alpha = 0.5,
+             size = 2.5) + 
+  # using labs to label axes
+  scale_color_manual(values = 
+                       c("Red Urchin" = "firebrick")) + 
+  labs(
+    x = "California sheephead mean dry biomass (g/m^2)",
+    y = " Red urchin mean dry biomass (g/m^2)") +
   # custom theme
   theme_minimal() + 
   theme(legend.position = "none")
