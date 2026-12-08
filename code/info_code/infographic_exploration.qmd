@@ -301,15 +301,17 @@ kelp_and_urchin <- biomass |>
 
 # base layer: ggplot
 ggplot(kelp_and_urchin) + 
-  # looking at CA sheephead biomass on x axis, purple urchin on y
+  # looking at kelp biomass on x axis, purple and red urchins on y
   aes(x = giant_kelp) + 
   # second layer: geom_point
   geom_point(aes(y = purple_urchin,
                 color = "Purple Urchin"),
-             alpha = 0.5) +  
+             alpha = 0.5, 
+             size = 2.5) +  
   geom_point(aes(y = red_urchin,
                  color = "Red Urchin"),
-             alpha = 0.5) + 
+             alpha = 0.5,
+             size = 2.5) + 
   # using labs to label axes
   scale_color_manual(values = c(
     "Purple Urchin" = "purple",
@@ -322,6 +324,51 @@ ggplot(kelp_and_urchin) +
   theme(legend.position = "none")
 ```
 
+```{r}
+#| label: visualizing-urchin-and-kelp-data
+
+# base layer: ggplot
+ggplot(kelp_and_urchin) + 
+  # looking at kelp biomass on x axis, purple urchin on y
+  aes(x = giant_kelp) + 
+  # second layer: geom_point
+  geom_point(aes(y = purple_urchin,
+                color = "Purple Urchin"),
+             alpha = 0.5,
+             size = 2.5) + 
+  # using labs to label axes
+  scale_color_manual(values = 
+                       c("Purple Urchin" = "purple")) + 
+  labs(
+    x = "Giant Kelp mean dry biomass (g/m^2)",
+    y = "Purple urchin mean dry biomass (g/m^2)") +
+  # custom theme
+  theme_minimal() + 
+  theme(legend.position = "none")
+```
+
+```{r}
+#| label: visualizing-urchin-and-sheephead-data
+
+# base layer: ggplot
+ggplot(kelp_and_urchin) + 
+  # looking at kelp biomass on x axis, red urchin on y
+  aes(x = giant_kelp) + 
+  # second layer: geom_point
+  geom_point(aes(y = red_urchin,
+                color = "Red Urchin"),
+             alpha = 0.5,
+             size = 2.5) + 
+  # using labs to label axes
+  scale_color_manual(values = 
+                       c("Red Urchin" = "firebrick")) + 
+  labs(
+    x = "Giant kelp mean dry biomass (g/m^2)",
+    y = " Red urchin mean dry biomass (g/m^2)") +
+  # custom theme
+  theme_minimal() + 
+  theme(legend.position = "none")
+```
 ### Average Biomass and SD Through Years
 
 #### Purple Urchin
