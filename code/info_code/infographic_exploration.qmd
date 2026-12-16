@@ -142,6 +142,26 @@ check_biomass_mean <- biomass |>
   theme(legend.position = "none")
 ```
 
+#### Calculating how much sheephead population increases by 
+
+```{r}
+sheephead_calculation <- biomass_clean |> 
+  filter(common_name == "California Sheephead") |> 
+  group_by(year) |>  
+  summarize(avg_mean = mean(mean_dry_gm2)) |> 
+  arrange(avg_mean)
+
+(8.5115813 - 0.4360181) / 0.4360181
+
+
+
+
+
+
+
+
+```
+
 ### CA Sheephead versus urchin abundance 
 
 #### Clean data
