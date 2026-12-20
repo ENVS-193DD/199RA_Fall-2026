@@ -207,7 +207,7 @@ sheephead_and_urchin <- biomass |>
   clean_names()
 ```
 
-#### CA Sheephead vs Urchin abundance
+#### Urchin vs CA Sheephead mean dry biomass
 
 ```{r}
 #| label: visualizing-urchin-and-sheephead-data
@@ -243,14 +243,16 @@ ggplot(sheephead_and_urchin) +
 
 ### Urchin vs kelp abundance 
 
+#### Clean data
+
 ```{r}
 #| label: cleaning-urchin-and-kelp-data
 
-# creating new object to look compare sheephead and urchin biomass
+# creating new object to look compare kelp and urchin biomass
 kelp_and_urchin <- biomass |> 
   # clean names
   clean_names() |>  
-  # filtering by urchin and sheephead
+  # filtering for red urchin, purple urchin, and kelp
   filter(common_name %in% c("Giant Kelp", 
                             "Purple Urchin", 
                             "Red Urchin")) |> 
@@ -271,13 +273,15 @@ kelp_and_urchin <- biomass |>
   summarize(mean_dry_gm2 = mean(dry_gm2)) |> 
   # ungrouping
   ungroup() |> 
-  # using pivot_wider to look at CA sheephead and urchin as columns with values from mean_dry_gm2
+  # using pivot_wider to look at kelp and urchins as columns with values from mean_dry_gm2
   pivot_wider(
     names_from = common_name,
     values_from = mean_dry_gm2) |> 
   # cleaning names
   clean_names()
 ```
+
+#### Urchin vs giant kelp mean dry biomass
 
 ```{r}
 #| label: visualizing-urchin-and-kelp-data
