@@ -5,3 +5,6 @@ This is a repository for my work as a research assistant for UCSB Professor, An 
 ## Data File and Information 
 * **Code**: This folder is organized into class_data and info_data subfolders
 * **Data**: This folder is where data set CSVs will be stored
+
+## Infographic 
+My final infographic can be found [here](https://eliseclafreniere.github.io/projects/infographic_fall_26.html)
